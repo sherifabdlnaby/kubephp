@@ -9,7 +9,7 @@ services:
       target: app
       args:
         APP_BASE_DIR: ${APP_BASE_DIR-.}
-        OS_PACKAGE_UPGRADE_TRIGGER: ${OS_PACKAGE_UPGRADE_TRIGGER-2}
+        OS_PACKAGE_UPGRADE_TRIGGER:
       secrets:
         - composer_auth
     restart: unless-stopped
@@ -20,7 +20,7 @@ services:
       target: web
       args:
         APP_BASE_DIR: ${APP_BASE_DIR-.}
-        OS_PACKAGE_UPGRADE_TRIGGER: ${OS_PACKAGE_UPGRADE_TRIGGER-2}
+        OS_PACKAGE_UPGRADE_TRIGGER:
     depends_on:
       app:
         condition: service_healthy
