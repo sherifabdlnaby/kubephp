@@ -7,7 +7,7 @@ ARG XDEBUG_VERSION="3.5.3"
 ARG APP_BASE_DIR="."
 ARG OS_PACKAGE_UPGRADE_TRIGGER="3"
 # Alpine security backports the base image may not ship yet (openssl family, busybox, musl, …).
-ARG SECURITY_UPGRADES="curl openssl libssl3 libcrypto3 c-ares libxml2 musl-utils busybox libsodium"
+ARG SECURITY_UPGRADES="curl openssl libssl3 libcrypto3 c-ares libxml2 musl-utils busybox ssl_client libsodium"
 
 # Target platform for multi-arch builds (set by buildx)
 ARG TARGETPLATFORM

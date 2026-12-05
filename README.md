@@ -177,7 +177,7 @@ However, in an environment where CI/CD pipelines will build the image, they will
     | `NGINX_VERSION`      | Nginx Version | `1.30` |
     | `COMPOSER_VERSION`   | Composer Version used in Image | `2` |
     | `XDEBUG_VERSION`     | Xdebug Version to use in Development Image | `3.5.3` |
-    | `OS_PACKAGE_UPGRADE_TRIGGER` | Cache buster for OS packages. Changing this value triggers a fresh installation and update of all OS packages. See [OS Package Cache Busting](#os-package-cache-busting) for details. | `2` |
+    | `OS_PACKAGE_UPGRADE_TRIGGER` | Cache buster for OS packages. Changing this value triggers a fresh installation and update of all OS packages. See [OS Package Cache Busting](#os-package-cache-busting) for details. | see Dockerfile |
     | `SECURITY_UPGRADES`  | Alpine packages force-upgraded on top of the base image (openssl family, busybox, musl, …) | see Dockerfile |
 
 Composer private-repo auth is a **BuildKit secret** (`id=composer_auth`), not a build-arg (tokens never land in image layers):
@@ -222,7 +222,7 @@ docker build --secret id=composer_auth,src=./auth.json …
 
 ### OS Package Cache Busting
 
-The `OS_PACKAGE_UPGRADE_TRIGGER` build argument allows you to force a fresh installation and update of all OS packages by changing its value. This is helpful to force a fresh installation (and patch security vulnerabilities) every time you build the image. A common use case is to set it based on date (e.g week of year, month, year, etc.) that will determine how often you want to update the OS packages.
+The `OS_PACKAGE_UPGRADE_TRIGGER` build argument allows you to force a fresh installation and update of all OS packages by changing its value. This is helpful to force a fresh installation (and patch security vulnerabilities) every time you build the image. A common use case is to set it based on date (e.g week of year, month, year, etc.) that will determine how often you want to update the OS packages. The CI workflow ([`build-test-scan.yml`](.github/workflows/build-test-scan.yml)) sets it to the ISO week (`date -u +%G-W%V`), so the first build of each week installs the latest OS packages.
 
 Note: It's a common recommendation to pin package versions. However in practice this is always a cause of hassle because you'll have to manually commit a change for every little dependency update. You can rely on Alpine Linux to maintain backward compatibility as they patch updates. The template rely on trust in Alpine plus all the pre-flight checks to make sure updates are safe to install.
 
