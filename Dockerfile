@@ -5,7 +5,7 @@ ARG NGINX_VERSION="1.30"
 ARG COMPOSER_VERSION="2"
 ARG XDEBUG_VERSION="3.5.3"
 ARG APP_BASE_DIR="."
-ARG OS_PACKAGE_UPGRADE_TRIGGER="3"
+ARG OS_PACKAGE_UPGRADE_TRIGGER="4"
 # Alpine security backports the base image may not ship yet (openssl family, busybox, musl, …).
 ARG SECURITY_UPGRADES="curl openssl libssl3 libcrypto3 c-ares libxml2 musl-utils busybox ssl_client libsodium"
 
@@ -37,10 +37,11 @@ LABEL maintainer="sherifabdlnaby@gmail.com"
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 
 # ------------------------------------- Install Packages Needed Inside Base Image --------------------------------------
-# OS_PACKAGE_UPGRADE_TRIGGER busts cache so SECURITY_UPGRADES re-resolve against Alpine indexes.
+# OS_PACKAGE_UPGRADE_TRIGGER busts cache so installed packages and SECURITY_UPGRADES re-resolve against Alpine indexes.
 RUN : "${OS_PACKAGE_UPGRADE_TRIGGER}" && \
     RUNTIME_DEPS="tini fcgi"; \
     apk update && \
+    apk upgrade --no-cache && \
     apk add --no-cache --upgrade ${RUNTIME_DEPS} ${SECURITY_UPGRADES}
 
 # ---------------------------------------- Install / Enable PHP Extensions ---------------------------------------------
@@ -268,9 +269,10 @@ FROM nginx:${NGINX_VERSION}-alpine AS nginx
 ARG OS_PACKAGE_UPGRADE_TRIGGER
 ARG SECURITY_UPGRADES
 
-# OS_PACKAGE_UPGRADE_TRIGGER busts cache so SECURITY_UPGRADES re-resolve against Alpine indexes.
+# OS_PACKAGE_UPGRADE_TRIGGER busts cache so installed packages and SECURITY_UPGRADES re-resolve against Alpine indexes.
 RUN : "${OS_PACKAGE_UPGRADE_TRIGGER}" && \
     apk update && \
+    apk upgrade --no-cache && \
     apk add --no-cache --upgrade ${SECURITY_UPGRADES}
 
 RUN rm -rf /var/www/* /etc/nginx/conf.d/* && adduser -u 1000 -D -S -G www-data www-data
