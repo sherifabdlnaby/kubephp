@@ -100,8 +100,7 @@ jobs:
           path: hk.sarif
           retention-days: 1
 
-  # Shows the check findings in the Security tab, beside Trivy's. A fork PR gets no
-  # security-events write token, so it skips this job.
+  # A fork PR gets no security-events write token, so it skips this job.
   code-scanning:
     name: code-scanning
     needs: check

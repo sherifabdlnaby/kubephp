@@ -1,4 +1,3 @@
-# arbitre (GitHub Actions lint): findings accepted on purpose.
 ignores:
   - rule: unpinned-images
     file: .github/workflows/build-test-scan.yml

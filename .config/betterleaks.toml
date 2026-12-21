@@ -1,6 +1,6 @@
 # betterleaks secret scanner config: https://github.com/betterleaks/betterleaks
 
-# Paths to skip. The committed self-signed dev TLS material is intentional (local HTTPS only).
+# The committed self-signed dev TLS material is intentional (local HTTPS only).
 prefilter = '''
 matchesAny(attributes["path"], [
   `docker/nginx/dev/certs/dev-selfsigned\.(crt|key)`,
