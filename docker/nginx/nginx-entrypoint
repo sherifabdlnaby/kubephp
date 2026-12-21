@@ -3,8 +3,8 @@ set -eu
 
 # Envsubst all conf files, only replacing exported envs.
 find /etc/nginx/ -name "*.conf" | while IFS= read -r f; do
-	envsubst "$(env | sed -e 's/=.*//' -e 's/^/\$/g')" <"$f" >"$f.tmp"
-	mv "$f.tmp" "$f"
+  envsubst "$(env | sed -e 's/=.*//' -e 's/^/\$/g')" <"$f" >"$f.tmp"
+  mv "$f.tmp" "$f"
 done
 
 # Give FPM some time to warmup
