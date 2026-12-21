@@ -40,8 +40,8 @@ COMPOSE_PROJECT_NAME = "{{ config_root | basename | slugify }}-{{ config_root | 
 setup_version = "2" # bump to nudge contributors to re-run `mise run setup`
 
 # ── ▶️ tasks ──────────────────────────────────────────────────────────────────
-# The tasks that are the same in every repo are in .config/mise/tasks/shared.toml: dev, dev:down, dev:logs, dev:reset,
-# doctor, doctor:setup, setup:proxy, setup:stamp. `mise tasks` lists them all.
+# The tasks that are the same in every repo are in .config/mise/tasks/shared.toml: dev, dev:*, doctor, doctor:*, setup:*.
+# `mise tasks` lists them all.
 [task_config]
 includes = [".config/mise/tasks"]
 
