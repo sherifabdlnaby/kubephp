@@ -1,6 +1,5 @@
 # Development Docker Compose Configuration
 # Supports hot-reloading with mounted volumes
-name: kubephp
 
 services:
   app:
@@ -16,7 +15,6 @@ services:
       - ${APP_BASE_DIR-.}:/app
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    restart: unless-stopped
 
   web:
     build:
@@ -36,7 +34,7 @@ services:
       # HTTPS (self-signed, dev only). Container listens on 8443 (non-root cannot bind 443).
       - '127.0.0.1:${KUBEPHP_HTTPS_PORT:?run through mise}:8443'
       - '127.0.0.1:${KUBEPHP_PORT:?run through mise}:8080'
-    restart: unless-stopped
+    init: true
 
 secrets:
   # Override with COMPOSER_AUTH_FILE=/path/to/auth.json for private Composer repos.

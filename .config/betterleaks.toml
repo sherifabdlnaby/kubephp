@@ -7,5 +7,10 @@ matchesAny(attributes["path"], [
 ])
 '''
 
+# Findings to drop: an expression over `finding`, e.g. a known test token.
+# filter = '''
+# finding["secret"] == "test-token-not-a-secret"
+# '''
+
 [extend]
 useDefault = true # keep the built-in rule set

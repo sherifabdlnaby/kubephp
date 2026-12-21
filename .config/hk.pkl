@@ -112,6 +112,12 @@ hooks {
     steps {
       ...pushGates
       ...testGates
+      // Scan pushed commit history to catch a secret a later commit removed (requires a ref range,
+      // so `check` keeps the file scan).
+      ["betterleaks-commits"] = (Builtins.betterleaks) {
+        scan = "commits"
+        config = ".config/betterleaks.toml"
+      }
     }
   }
 

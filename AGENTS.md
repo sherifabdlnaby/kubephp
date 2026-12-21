@@ -28,7 +28,7 @@ mise run setup
 
 `mise run setup` installs [hk](https://hk.jdx.dev) git hooks. On Git 2.54+ they live in git config (`hook.*`), so an empty `.git/hooks/` does not mean hooks are missing. Commits run the commit gates on staged files, pushes run the push gates and the tests, and CI runs the gates as `mise run check`, so a green commit is not yet a green CI. If a commit is blocked, fix it with `mise run check --fix`. Do **not** disable a step or bypass the hook to get a commit through. For a shorter loop, target steps with `mise run check --step <name>` (or `--skip-step`).
 
-Prerequisites mise can't install (a running Docker engine) are `[doctor.checks]` in `mise.toml`; setup runs them first, and `mise doctor project` re-runs them.
+Prerequisites mise can't install (a running Docker engine) are `[doctor.checks]` in `mise.toml`; setup runs them before it writes the stamp, and `mise doctor project` re-runs them.
 
 ## Extending the setup
 

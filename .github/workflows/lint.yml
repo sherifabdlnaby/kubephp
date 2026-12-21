@@ -37,6 +37,7 @@ jobs:
       contents: read
     outputs:
       outcome: ${{ steps.check.outcome }}
+      sarif: ${{ steps.check.outputs.sarif }}
 
     env:
       MISE_LOCKED: "1"  # every install honors mise.lock, also lazy/task tools `mise run` installs later
@@ -61,7 +62,7 @@ jobs:
           restore-keys: mise-cas-${{ runner.os }}-
 
       - name: Setup mise
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca  # v5.6.0
         with:
           version: "2026.12.14"  # pin mise itself, not just the action
           install: true
@@ -75,7 +76,7 @@ jobs:
       - name: Run check
         id: check
         env:
-          EVENT: ${{ github.event_name }}  # via env, never interpolated (zizmor: template-injection)
+          EVENT: ${{ github.event_name }}  # via env, never interpolated (arbitre: template-injection)
           GITHUB_TOKEN: ${{ github.token }}  # mise-action keeps its token to its own step; lazy installs need one here
           SCOPE_INPUT: ${{ inputs.scope }}  # 'all'|'pr' on manual dispatch; empty on PR/schedule
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
@@ -86,40 +87,44 @@ jobs:
           # hk's --pr resolves the base via origin/HEAD, which the Actions checkout never sets; point it
           # at the PR base so hk diffs origin/<base>...HEAD (else it checks every file).
           [ "$scope" = pr ] && git remote set-head origin "$BASE_REF" >/dev/null 2>&1 || true
-          mise run check "--$scope" --github-annotations --sarif hk.sarif || {
+          status=0
+          mise run check "--$scope" --github-annotations --sarif "$RUNNER_TEMP/hk.sarif" || status=$?
+          [ -s "$RUNNER_TEMP/hk.sarif" ] && echo "sarif=1" >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
             echo "::error::Lint & format failed on $REF_NAME — fix locally with 'mise run check --fix --$scope', then push. ('mise run setup' installs the pre-commit hook so this happens on every commit.)"
             exit 1
-          }
+          fi
 
-      # The `code-scanning` job uploads it, so this job keeps read-only permissions.
+      # The `sarif` job uploads it, so this job keeps read-only permissions.
       - name: Keep the SARIF findings
-        if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.check.outputs.sarif == '1' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: hk-sarif
-          path: hk.sarif
+          path: ${{ runner.temp }}/hk.sarif
           retention-days: 1
 
-  # A fork PR gets no security-events write token, so it skips this job.
-  code-scanning:
-    name: code-scanning
+  sarif:
+    name: sarif
     needs: check
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # Fork PRs get a read-only token, so they keep only the annotations.
+    if: ${{ !cancelled() && needs.check.outputs.sarif == '1' && !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       security-events: write
 
     steps:
-      - name: Get the SARIF findings
+      - name: Download findings
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: hk-sarif
+          path: ${{ runner.temp }}
 
-      - name: Upload to GitHub code scanning
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+      - name: Upload to Code Scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
-          sarif_file: hk.sarif
+          sarif_file: ${{ runner.temp }}/hk.sarif
           category: hk
 
   # One sticky PR comment pointing at `--fix`: post/update it when the check fails,

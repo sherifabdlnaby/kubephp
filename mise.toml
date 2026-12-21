@@ -83,6 +83,8 @@ hk check $ff ${usage_fix:+--fix} ${usage_all:+--all} ${usage_pr:+--pr} \
 
 [tasks.test]
 description = "Run tests (no unit tests in this template; build & smoke-test live in CI / demo:* tasks)"
+# in `mise run lint ::: test`, test after lint; alone, test runs only the tests
+wait_for = ["lint"]
 run = 'echo "No unit tests. Build/scan runs in CI (build-test-scan.yml); try a demo: mise run demo:symfony:setup"'
 
 [tasks.build]

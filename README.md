@@ -141,12 +141,14 @@ mise run dev        # build the dev images and start the stack in the background
 keeps running after you close the terminal. It stops with the command to run when the setup is missing or out of date.
 
 - **Address:** `mise daemons urls` prints the stack's name, `https://kubephp.sherifabdlnaby-kubephp.localhost:8443`. Nginx's own ports are in `KUBEPHP_PORT` (HTTP) and `KUBEPHP_HTTPS_PORT`
-  (the self-signed dev HTTPS), on `127.0.0.1`. Every checkout gets its own ports, so read them from `mise run dev:status`.
+  (the self-signed dev HTTPS), on `127.0.0.1`. Every checkout gets its own ports, so read them from `mise run dev:status`. curl on Linux needs the proxy's CA file (macOS
+  trusts it after setup): `curl --cacert ~/.local/state/pitchfork/proxy/ca.pem https://kubephp.sherifabdlnaby-kubephp.localhost:8443/`.
 - **Your app:** the stack mounts `APP_BASE_DIR` (default: the repo root). To mount another folder, set it under `[env]` in `mise.local.toml`, which git ignores, then `mise run dev:down` and
   `mise run dev`.
 - **Plain compose commands** need the port variables: run them as `mise x -- docker compose …`. A bare `docker compose up` stops with "run through mise".
 - **Worktrees:** each git worktree runs its own stack, with its own ports, name and containers. Run `mise run setup`, then `mise run dev`, in a new one. Before you delete a worktree, run
-  `mise run dev:down` and `mise x -- docker compose down --volumes` in it.
+  `mise run dev:down` and `mise x -- docker compose down --volumes` in it. After you delete it, `mise daemons prune` removes what the machine keeps for worktrees that are gone (in a
+  script: `mise daemons prune --yes`).
 
 | Command                     | What it does                                                    |
 | --------------------------- | --------------------------------------------------------------- |
