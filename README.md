@@ -73,7 +73,7 @@ You'll need to iterate over your application's dependency system packages, and r
 
 1. Add System Dependencies and PHP Extensions your application depends on to the Image.
 2. Port in any configuration changes you made for PHP.ini to the image, otherwise use the sane defaults.
-3. `mise run build && mise run up` for development setup, `mise run deploy` to run the production variant.
+3. `mise run dev` for the development stack, `mise run deploy` to run the production variant.
 
 These steps explained in details below.
 
@@ -99,7 +99,7 @@ Your application will be split into two components.
 
 # Local Development with mise
 
-This repo uses [mise](https://mise.jdx.dev) as the single source of truth for dev tasks (the docker compose wrappers) and the linters/formatters. It replaces the old Makefile.
+This repo uses [mise](https://mise.jdx.dev) as the single source of truth for tools, dev tasks, the local dev stack and the linters/formatters. `mise.toml` holds all of them.
 
 <details>
 <summary><strong>Install mise</strong></summary>
@@ -115,27 +115,59 @@ echo 'eval "$(mise activate zsh)"' >> ~/.zshrc   # bash: mise activate bash
 mise doctor
 ```
 
+In a new clone `mise doctor` can say that the config files are not trusted. That is normal: the setup command trusts them.
+
 </details>
 
-Set up the project (checks that Docker is running, then installs every tool and the git hooks):
+**Prerequisite:** a running Docker engine with the Compose plugin. `mise run setup` checks both and says what is missing.
+
+Set up the project (installs every tool and the git hooks, then checks Docker):
 
 ```bash
-mise trust && mise run setup
+mise run setup
 ```
 
-`mise doctor project` re-runs the prerequisite checks (e.g. a running Docker engine) at any time.
+The first setup on a machine turns on the HTTPS names of the local services (`https://*.localhost:8443`) for every repo on the machine: pitchfork's proxy on port 8443. It asks for no password. It
+stops the local services of every project on this machine once; `mise run dev` starts them again. On macOS, one system dialog asks to trust the proxy's certificate. `mise doctor project` re-runs the
+checks at any time.
 
-Everyday commands:
+## Run it locally
+
+```bash
+mise run dev        # build the dev images and start the stack in the background (alias: mise run dev:up)
+```
+
+`mise run dev` runs the dev compose stack (`app` and `web`) as one background service and prints its status. It is safe to run again: it starts what is down and leaves the rest alone. The stack
+keeps running after you close the terminal. It stops with the command to run when the setup is missing or out of date.
+
+- **Address:** `mise daemons urls` prints the stack's name, `https://kubephp.sherifabdlnaby-kubephp.localhost:8443`. Nginx's own ports are in `KUBEPHP_PORT` (HTTP) and `KUBEPHP_HTTPS_PORT`
+  (the self-signed dev HTTPS), on `127.0.0.1`. Every checkout gets its own ports, so read them from `mise run dev:status`.
+- **Your app:** the stack mounts `APP_BASE_DIR` (default: the repo root). To mount another folder, set it under `[env]` in `mise.local.toml`, which git ignores, then `mise run dev:down` and
+  `mise run dev`.
+- **Plain compose commands** need the port variables: run them as `mise x -- docker compose …`. A bare `docker compose up` stops with "run through mise".
+- **Worktrees:** each git worktree runs its own stack, with its own ports, name and containers. Run `mise run setup`, then `mise run dev`, in a new one. Before you delete a worktree, run
+  `mise run dev:down` and `mise x -- docker compose down --volumes` in it.
+
+| Command                     | What it does                                                    |
+| --------------------------- | --------------------------------------------------------------- |
+| `mise run dev`              | Build and start the stack, then show its status                 |
+| `mise run dev:status`       | Show the stack's state and its ports                            |
+| `mise run dev:logs`         | Follow the logs (add `-n 50` to skip old lines)                 |
+| `mise run dev:down`         | Stop the stack                                                  |
+| `mise run dev:reset kubephp` | Delete the stack's containers and volumes (asks first)          |
+| `mise run shell`            | Open a shell in the running `app` container                     |
+| `mise run command -- php -v` | Run a one-off command in a fresh `app` container               |
+| `mise run deploy`           | Run the production image (`docker-compose.prod.yml`) on port 8080 |
+
+## Everyday commands
 
 ```bash
 mise run check      # run all linters/formatters (alias: mise run lint; add --fix to autofix)
-mise run up         # start the dev stack (docker compose up -d)
-mise run deploy     # run the production image
 mise tasks          # list every available task
 mise run <task> --help   # show a task's flags
 ```
 
-**Git hooks:** `mise run setup` installs [hk](https://hk.jdx.dev) git hooks. A commit lints and formats your staged files, a push runs the slower gates, and CI runs both as `mise run check`. If a commit is blocked, fix it with `mise run check --fix` (don't bypass the hook). The hook config lives in `.config/hk.pkl`.
+**Git hooks:** `mise run setup` installs [hk](https://hk.jdx.dev) git hooks. A commit lints and formats your staged files, a push runs the slower gates and the tests, and CI runs the gates as `mise run check`. If a commit is blocked, fix it with `mise run check --fix` (don't bypass the hook). The hook config lives in `.config/hk.pkl`.
 
 # Setup
 
@@ -150,21 +182,23 @@ OR
 <img src="https://user-images.githubusercontent.com/16992394/133710871-178f9cb6-922e-41e1-9c69-dff8f9773b97.png" alt="create repository from template"></a>
 
 ### 2. Start
+
 1. Modify `Dockerfile` to your app needs, and add your app needed OS Packages, and PHP Extensions.
     1. Dockerfile Header has Build Time Arguments, customize it, most notably the `RUNTIME_DEPS` argument.
     2. Below in the `base` image, add the PHP Extensions your application depends on.
-2. Run `mise run up` for development or `mise run deploy` for production.
-    1. For Dev: `mise run up` is just an alias for `docker compose up -d`
+2. Run `mise run dev` for development or `mise run deploy` for production.
+    1. For Dev: `mise run dev` runs `docker compose up` as a background service ([Run it locally](#run-it-locally)).
     1. For Dev: Make sure to delete previous `vendor` directory if you had it before.
     2. Docker-Compose will start App container first, and only start Web server when it's ready, on initial install, it might take some time.
-4. Go to [http://localhost:8080](http://localhost:8080)
-    1. HTTPS is also available in dev at [https://localhost:8443](https://localhost:8443) (self-signed cert, so expect a browser warning). It listens on `8443` rather than `443` because Nginx runs non-root and cannot bind privileged ports (<1024), which keeps it compatible with rootless runtimes like Podman.
+4. Open the address that `mise run dev` prints (production: [http://localhost:8080](http://localhost:8080)).
+    1. Nginx's own self-signed HTTPS is also available in dev, on the port in `KUBEPHP_HTTPS_PORT` (expect a browser warning). It listens on `8443` rather than `443` because Nginx runs non-root and cannot bind privileged ports (<1024), which keeps it compatible with rootless runtimes like Podman.
 
-> The `mise` tasks are thin wrappers over docker compose commands. Run `mise tasks` to list them.
+> Most `mise` tasks are thin wrappers over docker compose commands. Run `mise tasks` to list them.
 
 ## Building, Configuring and Extending Image
 
 ### Image Targets and Build Arguments
+
 - The image comes with handy _mise_ tasks to build the image using Docker-Compose files, it's handy when manually building the image for development or in a not-orchestrated docker host.
 However, in an environment where CI/CD pipelines will build the image, they will need to supply some build-time arguments for the image. (tho defaults exist.)
 
@@ -199,6 +233,7 @@ docker build --secret id=composer_auth,src=./auth.json …
     | web-dev    | Development | Development Webserver with the exact configuration as the production configuration. Expects public directory to be mounted at `/app/public`                                                                                                                              |    ~21mb     |   Nginx Official Image (Alpine)                            |
 
 ### Install System Dependencies and PHP Extensions
+
 - The image is to be used as a base for your PHP application image, you should modify its Dockerfile to your needs.
 
     1. Install System Packages in the following section in the Dockerfile.
@@ -227,14 +262,17 @@ The `OS_PACKAGE_UPGRADE_TRIGGER` build argument allows you to force a fresh inst
 Note: It's a common recommendation to pin package versions. However in practice this is always a cause of hassle because you'll have to manually commit a change for every little dependency update. You can rely on Alpine Linux to maintain backward compatibility as they patch updates. The template rely on trust in Alpine plus all the pre-flight checks to make sure updates are safe to install.
 
 ### PHP Configuration
+
 1. PHP `base` Configuration that are common in all environments in `docker/php/base-php.ini`[🔗](https://github.com/sherifabdlnaby/kubephp/blob/main/docker/php/base-php.ini)
 1. PHP `prod` Only Configuration  `docker/php/php-prod.ini`[🔗](https://github.com/sherifabdlnaby/kubephp/blob/main/docker/php/prod-php.ini)
 2. PHP `dev` Only Configuration  `docker/php/php-dev.ini`[🔗](https://github.com/sherifabdlnaby/kubephp/blob/main/docker/php/dev-php.ini)
 
 ### PHP FPM Configuration
+
 1. PHP FPM Configuration  `docker/fpm/*.conf` [🔗](https://github.com/sherifabdlnaby/kubephp/blob/main/docker/fpm)
 
 ### Nginx Configuration
+
 1. Nginx Configuration  `docker/nginx/*.conf && docker/nginx/conf.d/* ` [🔗](https://github.com/sherifabdlnaby/kubephp/blob/main/docker/nginx)
 
 ### Debugging with XDebug
@@ -269,6 +307,7 @@ In `docker/` directory there is `post-build-*` and `pre-run-*` scripts that are 
 --------
 
 # Misc Notes
+
 - Your application [should log app logs to stdout.](https://stackoverflow.com/questions/38499825/symfony-logs-to-stdout-inside-docker-container). Read about [12factor/logs](https://12factor.net/logs)
 - By default, `php-fpm` access logs are disabled as they're mirrored on `nginx`, this is so that `php-fpm` image will contain **only** application logs written by PHP.
 - In **production**, Image contains source-code, however, you must sync both `php-fpm` and `nginx` images so that they contain the same build.
@@ -302,8 +341,8 @@ The [Symfony Demo application](https://github.com/symfony/symfony-demo) is a ful
 
 ```bash
 mise run demo:symfony:setup  # Set up the demo
-mise run demo:symfony:up     # Start in dev mode
-# Visit http://localhost:8080
+# add APP_BASE_DIR = "./app" under [env] in mise.local.toml
+mise run demo:symfony:up     # Start in dev mode, at the address it prints
 ```
 
 <details>
@@ -322,14 +361,14 @@ This will download the latest [Symfony Demo application](https://github.com/symf
 <summary><strong>Running Options</strong></summary>
 
 ```bash
-# Start in development mode (with hot-reloading)
+# Start in development mode (with hot-reloading); needs APP_BASE_DIR = "./app" in mise.local.toml
 mise run demo:symfony:up
 
 # Start in production mode (optimized)
 mise run demo:symfony:deploy
 ```
 
-Visit [http://localhost:8080](http://localhost:8080) to see the Symfony demo app.
+Visit the address that `mise run demo:symfony:up` prints, or [http://localhost:8080](http://localhost:8080) in production mode, to see the Symfony demo app.
 
 </details>
 
@@ -351,8 +390,8 @@ The [Laravel application](https://github.com/laravel/laravel) is the official La
 
 ```bash
 mise run demo:laravel:setup  # Set up the demo
-mise run demo:laravel:up     # Start in dev mode
-# Visit http://localhost:8080
+# add APP_BASE_DIR = "./app" under [env] in mise.local.toml
+mise run demo:laravel:up     # Start in dev mode, at the address it prints
 ```
 
 <details>
@@ -377,14 +416,14 @@ This will:
 <summary><strong>Running Options</strong></summary>
 
 ```bash
-# Start in development mode (with hot-reloading)
+# Start in development mode (with hot-reloading); needs APP_BASE_DIR = "./app" in mise.local.toml
 mise run demo:laravel:up
 
 # Start in production mode (optimized)
 mise run demo:laravel:deploy
 ```
 
-Visit [http://localhost:8080](http://localhost:8080) to see the Laravel application.
+Visit the address that `mise run demo:laravel:up` prints, or [http://localhost:8080](http://localhost:8080) in production mode, to see the Laravel application.
 
 </details>
 
@@ -405,7 +444,7 @@ While the demo applications are running, you can use these commands:
 
 ```bash
 # View container logs
-mise run logs
+mise run dev:logs
 
 # Execute artisan/console commands
 mise run command -- php artisan migrate        # Laravel
@@ -415,7 +454,7 @@ mise run command -- php bin/console cache:clear # Symfony
 mise run shell
 
 # Stop the containers
-mise run down
+mise run dev:down
 ```
 
 </details>

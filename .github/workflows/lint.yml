@@ -32,10 +32,11 @@ jobs:
     name: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Read the repo; comment on PRs to point the author at the fix command.
+    # Runs PR code, so read-only; `comment` does the writes.
     permissions:
       contents: read
-      pull-requests: write
+    outputs:
+      outcome: ${{ steps.check.outcome }}
 
     env:
       MISE_LOCKED: "1" # every install honors mise.lock, also lazy/task tools `mise run` installs later
@@ -62,7 +63,7 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: "2026.10.24" # pin mise itself, not just the action
+          version: "2026.12.14" # pin mise itself, not just the action
           install: true
           cache: false # see the step above
           experimental: true
@@ -70,12 +71,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # SO tool installs don't hit API rate limits
 
       # Report only — same `check` task local dev and the pre-commit hook run; we do NOT auto-fix
-      # in CI. On failure, emit a `::error::` pointing the author at `--fix` (see the comment step).
+      # in CI. On failure, emit a `::error::` pointing the author at `--fix` (see the `comment` job).
       - name: Run check
         id: check
         env:
           EVENT: ${{ github.event_name }}                                       # via env, never interpolated (zizmor: template-injection)
-          GITHUB_TOKEN: ${{ github.token }} # mise-action keeps its token to its own step; pinact and lazy installs need one here
+          GITHUB_TOKEN: ${{ github.token }} # mise-action keeps its token to its own step; lazy installs need one here
           SCOPE_INPUT: ${{ inputs.scope }}                                      # 'all'|'pr' on manual dispatch; empty on PR/schedule
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
           REF_NAME: ${{ github.ref_name }}
@@ -83,39 +84,36 @@ jobs:
           # PRs check changed files (--pr); schedule/dispatch default to --all (dispatch can pick --pr).
           [ "$EVENT" = pull_request ] && scope="pr" || scope="${SCOPE_INPUT:-all}"
           # hk's --pr resolves the base via origin/HEAD, which the Actions checkout never sets; point it
-          # at the PR base so hk diffs origin/<base>...HEAD (else it finds 0 files and passes green).
+          # at the PR base so hk diffs origin/<base>...HEAD (else it checks every file).
           [ "$scope" = pr ] && git remote set-head origin "$BASE_REF" >/dev/null 2>&1 || true
-          mise run check "--$scope" --sarif hk.sarif || {
+          mise run check "--$scope" --github-annotations || {
             echo "::error::Lint & format failed on $REF_NAME — fix locally with 'mise run check --fix --$scope', then push. ('mise run setup' installs the pre-commit hook so this happens on every commit.)"
             exit 1
           }
 
-      # One annotation per finding, on its line in the PR's "Files changed" tab. GitHub keeps 10 errors and
-      # 10 warnings per step and drops the rest; the check step's log has them all.
-      - name: Annotate findings
-        if: always() && hashFiles('hk.sarif') != ''
-        run: |
-          jq -r '.runs[].results[]
-            | .locations[0].physicalLocation as $l
-            | (.level // "error" | if . == "note" or . == "none" then "notice" else . end) as $lvl
-            | (.message.text | gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A")) as $msg
-            | ([.properties.step, .ruleId] | map(select(.)) | join(" / ")
-               | gsub("%"; "%25") | gsub(":"; "%3A") | gsub(","; "%2C")) as $title
-            | "::\($lvl) file=\($l.artifactLocation.uri),line=\($l.region.startLine),col=\($l.region.startColumn // 1),title=\($title)::\($msg)"' hk.sarif
+  # One sticky PR comment pointing at `--fix`: post/update it when the check fails,
+  # delete it once the check passes. No inline suggestions; the author runs the fixer.
+  comment:
+    name: comment
+    needs: check
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
 
-      # One sticky PR comment pointing at `--fix`: post/update it when the check fails,
-      # delete it once the check passes. No inline suggestions — the author runs the fixer.
+    steps:
       - name: Comment lint status
-        if: always() && github.event_name == 'pull_request'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          OUTCOME: ${{ needs.check.outputs.outcome }}
         with:
-          script:
-            | # zizmor: ignore[template-injection] -- steps.check.outcome is a trusted success/failure value
+          script: |
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const MARKER = '<!-- mise-lint -->';
             const BOT = 'github-actions[bot]';
-            const failed = '${{ steps.check.outcome }}' === 'failure';
+            const failed = process.env.OUTCOME === 'failure';
 
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
             const existing = comments.find((c) => c.user.login === BOT && (c.body || '').includes(MARKER));

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "findings": [
+    {"step":"arbitre","path":".github/workflows/build-test-scan.yml","rule":"unpinned-images","message":"image \"composer:2\" of \"docker pull\" in this script is pinned by a tag, which can be moved to another image. pin it to a digest like \"composer:2@sha256:{digest}\"","count":2},
+    {"step":"arbitre","path":".github/workflows/build-test-scan.yml","rule":"unpinned-images","message":"image \"composer:2\" of \"docker run\" in this script is pinned by a tag, which can be moved to another image. pin it to a digest like \"composer:2@sha256:{digest}\"","count":4},
+    {"step":"arbitre","path":".github/workflows/build-test-scan.yml","rule":"unpinned-images","message":"image \"kubephp-app:test\" of \"docker run\" in this script is pinned by a tag, which can be moved to another image. pin it to a digest like \"kubephp-app:test@sha256:{digest}\""},
+    {"step":"hadolint","path":"Dockerfile","rule":"DL3068","message":"Pin versions in pecl. Instead of `pecl install <package>` use `pecl install <package>-<version>`"}
+  ]
+}

@@ -32,10 +32,10 @@ services:
       # The Hostname for the FPM (needs to match the hostname for the `app`)
       PHP_FPM_HOST: app
     ports:
-      # Bound to loopback by default; change to 0.0.0.0 or front it with a proxy to expose externally.
-      - '127.0.0.1:8080:8080'
+      # Host ports come from `mise run dev` (a port block per checkout); a bare `docker compose up` stops here.
       # HTTPS (self-signed, dev only). Container listens on 8443 (non-root cannot bind 443).
-      - '127.0.0.1:8443:8443'
+      - '127.0.0.1:${KUBEPHP_HTTPS_PORT:?run through mise}:8443'
+      - '127.0.0.1:${KUBEPHP_PORT:?run through mise}:8080'
     restart: unless-stopped
 
 secrets:
