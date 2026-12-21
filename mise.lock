@@ -179,7 +179,7 @@ url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
 
 [[tools."npm:dclint"]]
 version = "3.1.0"
-aube = { path = ".mise/locks/npm-dclint/3.1.0", digest = "sha256:19f2066e7a675249718bbd4111324614613d732c1eaf832f2fb387e51740001a" }
+aube = { path = ".mise/locks/npm-dclint/3.1.0", digest = "sha256:b1b0d133db3231ca19160394762ab2cf3fb7a2538e134c0ed2db2bc04101b5ec" }
 backend = "npm:dclint"
 specifiers = ["3"]
 
