@@ -65,7 +65,7 @@
 
 This is a template, it's expected from you to tailor it to your needs. And then generate a build pipeline to build the image and push it to your registry.
 
-- Copy this repository `Dockerfile`, `docker` Directory, `mise.toml`, `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` to your application root directory and configure it to your needs.
+- Copy this repository `Dockerfile`, `docker` Directory, `mise.toml`, `mise.lock`, the `.mise` and `.config` directories (shared mise tasks, git hooks, linter configs), `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` to your application root directory and configure it to your needs.
 
 ## How to configure image to run my project ?
 
@@ -145,6 +145,8 @@ keeps running after you close the terminal. It stops with the command to run whe
   trusts it after setup): `curl --cacert ~/.local/state/pitchfork/proxy/ca.pem https://kubephp.sherifabdlnaby-kubephp.localhost:8443/`.
 - **Your app:** the stack mounts `APP_BASE_DIR` (default: the repo root). To mount another folder, set it under `[env]` in `mise.local.toml`, which git ignores, then `mise run dev:down` and
   `mise run dev`.
+- **A stack from before mise daemons** (compose project `kubephp`) holds port 8443, so `mise run setup` fails at the proxy step. Stop it once, and keep its volumes:
+  `mise x -- docker compose -p kubephp down --remove-orphans`.
 - **Plain compose commands** need the port variables: run them as `mise x -- docker compose …`. A bare `docker compose up` stops with "run through mise".
 - **Worktrees:** each git worktree runs its own stack, with its own ports, name and containers. Run `mise run setup`, then `mise run dev`, in a new one. Before you delete a worktree, run
   `mise run dev:down` and `mise x -- docker compose down --volumes` in it. After you delete it, `mise daemons prune` removes what the machine keeps for worktrees that are gone (in a
@@ -177,7 +179,7 @@ mise run <task> --help   # show a task's flags
 ## 1. Add Template to your repo.
 
 1. Download This Repository
-2. Copy `Dockerfile`, `docker` Directory, `mise.toml`, `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` Into your Application Repository.
+2. Copy `Dockerfile`, `docker` Directory, `mise.toml`, `mise.lock`, the `.mise` and `.config` directories (shared mise tasks, git hooks, linter configs), `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` Into your Application Repository.
 
 OR
 
