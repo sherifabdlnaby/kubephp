@@ -8,7 +8,7 @@ Guidance for AI agents working in this repo. KubePHP is a **template Docker imag
 mise run setup
 ```
 
-`mise.toml` is the single source of truth for **tools** (linters/formatters), **tasks** (the docker compose wrappers) and the **local dev stack** (`[daemons]`). There is no Makefile and no app runtime. `mise run dev` stops and names `mise run setup` when the setup is missing or stale: run it, never work around it. Never install a tool by hand or add an ad-hoc script — add a `[tools]` entry or a `[tasks]` task to `mise.toml` instead.
+`mise.toml` is the single source of truth for **tools** (linters/formatters), **tasks** (the docker compose wrappers) and the **local dev stack** (`[daemons]`). There is no Makefile and no app runtime. `mise run dev` stops and names `mise run setup` when the setup is missing or stale: run it, never work around it. Never install a tool by hand or add an ad-hoc script: add a `[tools]` entry or a `[tasks]` task to `mise.toml` instead.
 
 ## Run via mise
 
@@ -22,7 +22,7 @@ mise run setup
 - `mise run dev` runs the dev compose stack as one background service, `kubephp`, and is the repair command. It leaves a running stack as it is: after a change in `mise.toml` or the compose file, `mise run dev:down`, then `mise run dev`.
 - Host ports come from mise (`KUBEPHP_PORT`, `KUBEPHP_HTTPS_PORT`, `KUBEPHP_URL`), different per checkout. In a shell with no mise activation, run compose as `mise x -- docker compose …`; a bare `docker compose up` fails on purpose.
 - The stack mounts `APP_BASE_DIR`. The daemon reads it from the config files only (a task's `env` does not reach it), so a demo or another app folder goes under `[env]` in `mise.local.toml`.
-- `mise run dev:status`, `mise run dev:logs -n 50`, `mise run dev:down`. `.config/mise/tasks/shared.toml` is shared with other repos: never edit it; a task of the same name in `mise.toml` replaces one of its tasks (`dev:reset` does).
+- Check the stack with `mise run dev:status` and `mise run dev:logs -n 50`, and stop it with `mise run dev:down`. `.config/mise/tasks/shared.toml` is shared with other repos: never edit it; a task of the same name in `mise.toml` replaces one of its tasks (`dev:reset` does).
 
 ## Hooks
 

@@ -158,6 +158,7 @@ keeps running after you close the terminal. It stops with the command to run whe
 | `mise run shell`            | Open a shell in the running `app` container                     |
 | `mise run command -- php -v` | Run a one-off command in a fresh `app` container               |
 | `mise run deploy`           | Run the production image (`docker-compose.prod.yml`) on port 8080 |
+| `mise run deploy:down`      | Stop and remove the production containers                       |
 
 ## Everyday commands
 

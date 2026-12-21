@@ -129,8 +129,12 @@ run = "docker info >/dev/null 2>&1 || { echo '❌ Docker is not running. Start i
 
 # docker compose helpers ------------------------------------------------------
 [tasks.deploy]
-description = "Start the production image in production mode"
-run = "docker compose -f docker-compose.prod.yml up --build -d"
+description = "Start the production image in production mode, apart from the dev stack"
+run = 'docker compose -p "$COMPOSE_PROJECT_NAME-prod" -f docker-compose.prod.yml up --build -d'
+
+[tasks."deploy:down"]
+description = "Stop and remove the production containers that deploy started"
+run = 'docker compose -p "$COMPOSE_PROJECT_NAME-prod" -f docker-compose.prod.yml down'
 
 [tasks.images]
 description = "Show images created by this compose project"
@@ -185,7 +189,7 @@ mise run dev
 [tasks."demo:symfony:deploy"]
 description = "Start the Symfony demo in prod mode (APP_BASE_DIR=./app)"
 env.APP_BASE_DIR = "./app"
-run = "docker compose -f docker-compose.prod.yml up --build -d"
+run = 'docker compose -p "$COMPOSE_PROJECT_NAME-prod" -f docker-compose.prod.yml up --build -d'
 
 [tasks."demo:symfony:clean"]
 description = "Remove the demo app directory"
@@ -210,7 +214,7 @@ echo 'Demo app downloaded to ./app/. Add APP_BASE_DIR = "./app" under [env] in m
 [tasks."demo:laravel:deploy"]
 description = "Start the Laravel demo in prod mode (APP_BASE_DIR=./app)"
 env.APP_BASE_DIR = "./app"
-run = "docker compose -f docker-compose.prod.yml up --build -d"
+run = 'docker compose -p "$COMPOSE_PROJECT_NAME-prod" -f docker-compose.prod.yml up --build -d'
 
 [tasks."demo:laravel:clean"]
 description = "Remove the demo app directory"
@@ -266,13 +270,11 @@ hint = "Run: mise x -- pitchfork supervisor start --force (it stops every projec
 
 # ── ⚙️ settings ───────────────────────────────────────────────────────────────
 [settings]
-experimental = true # [daemons]
-lockfile = true     # mise.lock pins exact versions + checksums + attestations per platform
+experimental = true                 # [daemons]
+lockfile = true                     # mise.lock pins exact versions + checksums + attestations per platform
+minimum_release_age = "7d"          # supply-chain cooldown; skip releases newer than 7 days
+disable_backends = ["asdf", "vfox"]
+github.gh_cli_tokens = true         # avoid GitHub API rate limits on tool installs
+github.use_git_credentials = true
 # add windows-x64 or linux-x64-musl only when the project runs there
 lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64"]
-# supply-chain cooldown; skip releases newer than 7 days
-minimum_release_age = "7d"
-disable_backends = ["asdf", "vfox"]
-# avoid GitHub API rate limits on tool installs
-github.gh_cli_tokens = true
-github.use_git_credentials = true
