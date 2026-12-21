@@ -1,6 +1,6 @@
 # Drives the project's own `mise run check` (the same task local dev + the pre-commit
 # hook use) and reports lint/format failures. On a PR it leaves one sticky comment
-# pointing the author at `mise run check --fix`.
+# pointing the author at `mise run check --fix`, and uploads the findings to code scanning.
 name: 🎨 Linters, Validators, and Formatters
 
 on:
@@ -86,10 +86,42 @@ jobs:
           # hk's --pr resolves the base via origin/HEAD, which the Actions checkout never sets; point it
           # at the PR base so hk diffs origin/<base>...HEAD (else it checks every file).
           [ "$scope" = pr ] && git remote set-head origin "$BASE_REF" >/dev/null 2>&1 || true
-          mise run check "--$scope" --github-annotations || {
+          mise run check "--$scope" --github-annotations --sarif hk.sarif || {
             echo "::error::Lint & format failed on $REF_NAME — fix locally with 'mise run check --fix --$scope', then push. ('mise run setup' installs the pre-commit hook so this happens on every commit.)"
             exit 1
           }
+
+      # The `code-scanning` job uploads it, so this job keeps read-only permissions.
+      - name: Keep the SARIF findings
+        if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: hk-sarif
+          path: hk.sarif
+          retention-days: 1
+
+  # Shows the check findings in the Security tab, beside Trivy's. A fork PR gets no
+  # security-events write token, so it skips this job.
+  code-scanning:
+    name: code-scanning
+    needs: check
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      security-events: write
+
+    steps:
+      - name: Get the SARIF findings
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: hk-sarif
+
+      - name: Upload to GitHub code scanning
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          sarif_file: hk.sarif
+          category: hk
 
   # One sticky PR comment pointing at `--fix`: post/update it when the check fails,
   # delete it once the check passes. No inline suggestions; the author runs the fixer.
