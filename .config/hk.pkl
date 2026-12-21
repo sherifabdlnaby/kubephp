@@ -41,7 +41,10 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   ["shfmt"] = Builtins.shfmt
   ["dclint"] = Builtins.dclint
   // GitHub Actions: workflow lint, security audit, SHA pinning (offline)
-  ["arbitre"] = Builtins.arbitre
+  ["arbitre"] = (Builtins.arbitre) {
+    check = withFlag(Builtins.arbitre.check as CommandSpec, "arbitre", "--config-file=.config/arbitre.yaml")
+    fix = withFlag(Builtins.arbitre.fix as CommandSpec, "arbitre", "--config-file=.config/arbitre.yaml")
+  }
   // config files
   ["taplo"] = Builtins.taplo
   ["ryl"] = Builtins.ryl // auto-discovers .config/ryl.toml
@@ -80,9 +83,6 @@ local testGates: Mapping<String, Step> = new Mapping<String, Step> {
 }
 
 exclude = commonIgnores
-
-// Findings that predate a step; only new ones fail. `hk check --all --prune-baseline` drops fixed ones.
-baseline = ".config/hk-baseline.json"
 
 // pre-commit fix steps run in parallel: re-run a check whose file a later fixer rewrote.
 recheck_after_fix = true
