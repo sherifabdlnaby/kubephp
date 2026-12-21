@@ -1,0 +1,9 @@
+# ryl YAML lint: structural rules only; ryl_format owns the style.
+[lint.rules]
+anchors = "enable"
+indentation = "enable"
+key-duplicates = "enable"
+
+[format]
+# dclint wants compose ports quoted (YAML 1.1 reads an unquoted 22:22 as a number); keep quotes as written
+quote-style = "preserve"

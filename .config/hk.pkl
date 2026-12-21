@@ -9,6 +9,7 @@ local commonIgnores =
     "docker/nginx/dev/certs/**", // self-signed dev TLS cert/key
     "docker/php/reference.*.ini.dist", // vendored PHP upstream php.ini reference dumps
     "**/*.min.*",
+    ".mise/locks/**", // lockfile sidecars that `mise lock` writes
   )
 
 // Adds `flag` right after `bin` in a builtin command, keeping the builtin's own args.
@@ -43,7 +44,8 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   ["arbitre"] = Builtins.arbitre
   // config files
   ["taplo"] = Builtins.taplo
-  ["yamllint"] = (Builtins.yamllint) { env { ["YAMLLINT_CONFIG_FILE"] = ".config/yamllint.yml" } }
+  ["ryl"] = Builtins.ryl // auto-discovers .config/ryl.toml
+  ["ryl_format"] = Builtins.ryl_format
   ["mise"] = Builtins.mise
   // docs & spelling
   ["rumdl"] = Builtins.rumdl // auto-discovers .config/rumdl.toml
@@ -53,10 +55,7 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   }
   ["lychee"] = (Builtins.lychee) { check = withFlag(Builtins.lychee.check as CommandSpec, "lychee", "--config=.config/lychee.toml") }
   // secrets. betterleaks never auto-discovers its config.
-  ["betterleaks"] = (Builtins.betterleaks) {
-    version = "1"
-    config = ".config/betterleaks.toml"
-  }
+  ["betterleaks"] = (Builtins.betterleaks) { config = ".config/betterleaks.toml" }
   ["detect_private_key"] = Builtins.detect_private_key
   // generic hygiene
   ["newlines"] = Builtins.newlines

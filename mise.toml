@@ -8,26 +8,22 @@ min_version = "2026.12.14" # oldest mise that supports everything in this file
 # runtimes
 node = "26" # runs the npm-backed dclint
 
-# uv backs the pypi tools (yamllint); without it mise falls back to pip, which rejects mise's
-# release-age flag. Pinned so CI installs yamllint the same way local does.
-uv = "0.13"
-
 # local services
 pitchfork = "2" # runs [daemons]
 jq = "1"        # task completions and dev:reset
 
 # linters & formatters (this repo has no app runtime: it's Docker + shell + yaml/toml/md)
-hadolint = "2"      # Dockerfile
-shellcheck = "0.11" # POSIX /bin/sh scripts under docker/, and workflow `run:` blocks (arbitre)
-shfmt = "3"         # shell formatter
-arbitre = "3"       # GitHub Actions: workflow lint, security audit, SHA pinning
-"npm:dclint" = "3"  # docker-compose linter
-taplo = "0.10"      # TOML lint/format (this file)
-yamllint = "1"      # YAML structure
-typos = "1"         # spell check
-betterleaks = "1"   # secret scanner
-lychee = "0.24"     # broken-link checker (offline)
-rumdl = "0.3"       # Markdown lint/format
+hadolint = "2"                 # Dockerfile
+shellcheck = "0.11"            # POSIX /bin/sh scripts under docker/, and workflow `run:` blocks (arbitre)
+shfmt = "3"                    # shell formatter
+arbitre = "3"                  # GitHub Actions: workflow lint, security audit, SHA pinning
+"npm:dclint" = "3"             # docker-compose linter
+taplo = "0.10"                 # TOML lint/format (this file)
+"aqua:owenlamont/ryl" = "0.26" # YAML lint/format
+typos = "1"                    # spell check
+betterleaks = "2"              # secret scanner
+lychee = "0.24"                # broken-link checker (offline)
+rumdl = "0.3"                  # Markdown lint/format
 
 # pre-commit
 hk = "2" # hk.pkl imports this hk's own modules (hk:/), so a bump needs no hk.pkl edit
