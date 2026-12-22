@@ -65,7 +65,7 @@
 
 This is a template, it's expected from you to tailor it to your needs. And then generate a build pipeline to build the image and push it to your registry.
 
-- Copy this repository `Dockerfile`, `docker` Directory, `mise.toml`, `mise.lock`, the `.mise` and `.config` directories (shared mise tasks, git hooks, linter configs), `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` to your application root directory and configure it to your needs.
+- Copy this repository `Dockerfile`, `docker` Directory, `mise.toml`, `mise.lock`, the `.mise` and `.config` directories (shared mise tasks, git hooks, linter configs), `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` to your application root directory and configure it to your needs. Leave out `.config/mise/setup`: it marks this checkout as set up, and your project needs its own `mise run setup`.
 
 ## How to configure image to run my project ?
 
@@ -179,7 +179,7 @@ mise run <task> --help   # show a task's flags
 ## 1. Add Template to your repo.
 
 1. Download This Repository
-2. Copy `Dockerfile`, `docker` Directory, `mise.toml`, `mise.lock`, the `.mise` and `.config` directories (shared mise tasks, git hooks, linter configs), `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` Into your Application Repository.
+2. Copy `Dockerfile`, `docker` Directory, `mise.toml`, `mise.lock`, the `.mise` and `.config` directories (shared mise tasks, git hooks, linter configs), `docker-compose.yml`, `docker-compose.prod.yml` and `.dockerignore` Into your Application Repository. Leave out `.config/mise/setup`, then run `mise run setup` there.
 
 OR
 
