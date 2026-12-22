@@ -5,7 +5,6 @@ import "hk:/Builtins.pkl"
 // Repo-wide ignores: committed paths only (.gitignore is already honored). Per-step `exclude` stacks on top.
 local commonIgnores =
   List(
-    "app/**", // user's mounted PHP app (gitignored, but be explicit)
     "docker/nginx/dev/certs/**", // self-signed dev TLS cert/key
     "docker/php/reference.*.ini.dist", // vendored PHP upstream php.ini reference dumps
     "**/*.min.*",
