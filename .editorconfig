@@ -1,0 +1,6 @@
+root = true
+
+# Shell scripts (shfmt reads its indent from here). The ones under docker/ have no extension.
+[{*.sh,docker/{entrypoint,post-build,pre-run,scripts}/*,docker/fpm/healthcheck-fpm,docker/nginx/nginx-{entrypoint,healthcheck}}]
+indent_style = space
+indent_size = 2

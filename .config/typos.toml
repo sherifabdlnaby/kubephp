@@ -8,3 +8,5 @@
 [default.extend-words]
 # Author name in prose (LICENSE, README copyright).
 "Sherif" = "Sherif"
+# jdx/arbitre, the GitHub Actions linter (not a misspelling of "arbiter").
+"arbitre" = "arbitre"

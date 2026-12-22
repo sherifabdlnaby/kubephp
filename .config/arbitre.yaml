@@ -1,0 +1,9 @@
+ignores:
+  - rule: unpinned-images
+    file: .github/workflows/build-test-scan.yml
+    step: Install Demo App
+    reason: composer:2 only scaffolds the demo app that CI builds into the image; it tracks the composer 2 line.
+  - rule: unpinned-images
+    file: .github/workflows/build-test-scan.yml
+    step: Test the App Startup
+    reason: kubephp-app:test is the image this job builds a few steps earlier; it has no registry digest.

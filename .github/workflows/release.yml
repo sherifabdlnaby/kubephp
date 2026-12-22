@@ -40,11 +40,11 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+      - uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea  # v7.11.0
         with:
           config-name: release-drafter.yml
         env:
@@ -118,7 +118,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -156,7 +156,7 @@ jobs:
         if: (github.event_name == 'push' && steps.pr.outputs.skip != 'true') || github.event_name == 'workflow_dispatch'
         id: compute
         env:
-          INPUT_VERSION: ${{ inputs.version }} # user-controlled: via env, never interpolated (zizmor: template-injection)
+          INPUT_VERSION: ${{ inputs.version }}  # user-controlled: via env, never interpolated (arbitre: template-injection)
           INPUT_BUMP: ${{ inputs.bump }}
           LABEL_BUMP: ${{ steps.pr.outputs.bump }}
         run: |
@@ -190,13 +190,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write # push the tag + create the release
-      pull-requests: write # comment the release on the PR
+      contents: write  # push the tag + create the release
+      pull-requests: write  # comment the release on the PR
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Checkout # zizmor: ignore[artipacked] -- this job pushes the release tag with the checkout token
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout  # keeps the token: this job pushes the release tag with it
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
 

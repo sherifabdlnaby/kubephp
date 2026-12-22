@@ -46,6 +46,8 @@ RUN : "${OS_PACKAGE_UPGRADE_TRIGGER}" && \
 
 # ---------------------------------------- Install / Enable PHP Extensions ---------------------------------------------
 
+# apcu takes the newest release on each build, as the apk packages do (DL3018)
+# hadolint ignore=DL3068
 RUN apk add --no-cache --virtual .build-deps \
       $PHPIZE_DEPS  \
       icu-dev       \

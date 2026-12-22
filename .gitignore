@@ -4,6 +4,7 @@
 # mise: per-developer overrides
 mise.local.toml
 mise.*.local.toml
+mise.local.lock
 
 # IDE
 /.idea/
